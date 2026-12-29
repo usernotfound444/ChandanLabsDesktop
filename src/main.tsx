@@ -208,6 +208,7 @@ function App() {
       <p><strong>{dialog.job.title} {dialog.job.tag}</strong></p><p>{dialog.job.asset.name} · {bytes(dialog.job.asset.size)}</p>
       <div className="review-box">Integrity · {dialog.job.integrity}<br/>Authenticode · {dialog.job.signature}<br/>SHA-256 · <span className="hash">{dialog.job.sha256}</span></div>
       <p>Checksums establish file integrity. Publisher identity depends on a valid signature.</p>
+      {dialog.job.repo.toLowerCase()==='chandanlabsdesktop'&&<p>The launcher will close before the approved update installer starts.</p>}
       {dialog.job.asset.name.toLowerCase().endsWith('.zip')&&<label className="field">New extraction folder<input value={destination} onChange={e=>setDestination(e.target.value)}/></label>}
       {(dialog.job.integrity!=='verified'||(dialog.job.signature!=='Valid'&&!dialog.job.asset.name.toLowerCase().endsWith('.zip')))&&<label className="check-label"><input type="checkbox" checked={risk} onChange={e=>setRisk(e.target.checked)}/> I accept the unsigned or unverified package risk.</label>}
       <div className="actions"><button className="primary" disabled={busy||((dialog.job.integrity!=='verified'||(dialog.job.signature!=='Valid'&&!dialog.job.asset.name.toLowerCase().endsWith('.zip')))&&!risk)} onClick={()=>{

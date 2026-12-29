@@ -198,6 +198,7 @@ fn verified_job(app: &App, id: &str) -> Result<Job> {
 #[tauri::command]
 fn run_installer(
     app: State<'_, App>,
+    handle: AppHandle,
     id: String,
     approved: bool,
     risk_accepted: bool,
@@ -214,6 +215,17 @@ fn run_installer(
         }
         if (j.integrity != "verified" || sig != "Valid") && !risk_accepted {
             bail!("Acknowledge the unsigned or unverified package first");
+        }
+        if j.repo.eq_ignore_ascii_case("ChandanLabsDesktop") {
+            if !catalog::newer(&j.tag, env!("CARGO_PKG_VERSION")) {
+                bail!("The launcher can only install a newer version");
+            }
+            if !j.asset.name.to_ascii_lowercase().ends_with(".exe") {
+                bail!("The launcher update must be an executable installer");
+            }
+            platform::prepare_self_update(path, j.sha256.as_ref().context("Missing digest")?)?;
+            handle.exit(0);
+            return Ok(());
         }
         platform::installer(path)
     })()

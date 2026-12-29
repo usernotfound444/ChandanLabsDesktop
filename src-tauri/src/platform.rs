@@ -193,6 +193,21 @@ pub fn installer(path: &Path) -> Result<()> {
     }
     Ok(())
 }
+pub fn prepare_self_update(path: &Path, hash: &str) -> Result<()> {
+    security::executable(path)?;
+    if security::checksum(hash).is_none() {
+        bail!("Invalid installer digest");
+    }
+    // The fixed helper waits for this process to exit, then verifies the file again.
+    // The user has already approved this specific installer in the launcher.
+    let script = "$ErrorActionPreference='Stop'; $p=Get-Process -Id ([int]$env:CHANDAN_PID) -ErrorAction SilentlyContinue; if ($p) { $p | Wait-Process }; $h=(Get-FileHash -LiteralPath $env:CHANDAN_INSTALLER -Algorithm SHA256).Hash.ToLowerInvariant(); if ($h -ne $env:CHANDAN_HASH) { exit 1 }; Start-Process -FilePath $env:CHANDAN_INSTALLER";
+    hidden_powershell(script)
+        .env("CHANDAN_PID", std::process::id().to_string())
+        .env("CHANDAN_INSTALLER", path)
+        .env("CHANDAN_HASH", hash)
+        .spawn()?;
+    Ok(())
+}
 pub fn open_folder(path: &Path) -> Result<()> {
     if !path.is_absolute() || !path.is_dir() {
         bail!("Folder is unavailable");
