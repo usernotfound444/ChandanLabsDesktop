@@ -1,9 +1,7 @@
-# Chandan Labs Desktop 1.0.0
+# Chandan Labs Desktop 1.0.1
 
-Windows x64 native software and game library with public catalog discovery, download queues, checksum checks, package review, and Windows integration.
+This visual upgrade includes the nine existing public project images, displayed on catalog cards, project details, Home spotlight, Downloads, installation review, Library and Updates. Full-frame screenshots are available offline. New projects can display published screenshots and fall back to original generic icons if unavailable.
 
-This candidate retains the last successful catalog when GitHub requests fail or reach a rate limit. Cached release information is marked and downloads require a fresh public release check.
+Endless Descent uses its existing original game artwork, since no gameplay screenshot is published. The launcher preview uses the previously published 1.0.0 screenshot.
 
-The installer is unsigned. Review Windows security prompts and the package signature before installation. Published checksums establish file integrity and do not establish publisher identity.
-
-This is a prerelease pending clean-machine installation, portable extraction, launch, update, and uninstall verification.
+Download verification and installation approval are unchanged. This Windows x64 installer is unsigned and remains a prerelease pending interactive installation, uninstallation and self-update validation.

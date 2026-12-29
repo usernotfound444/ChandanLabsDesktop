@@ -17,3 +17,7 @@ The preceding candidate reached a window handle in 1,085 ms on a warm launch. A 
 Desktop QA exposed a catalog refresh failure after GitHub rate limiting. The published correction preserved the catalog timestamp and displayed the cached-information warning during a subsequent native test. The self-update handoff remains untested interactively.
 
 The native screenshot in docs/screenshots/overview.png was captured from the Windows application with prerelease visibility enabled. The existing Chandan Labs catalog workflow successfully discovered version 1.0.0, its installer, and the screenshot. The GitHub Pages address returned HTTP 200.
+
+## Version 1.0.1
+
+The image update bundles verified public artwork and screenshots for the nine existing projects. Image-source selection tests cover all bundled projects, new public screenshot URLs, invalid metadata and artwork labeling. The existing Windows CI builds the updated version. Interactive native validation of the new layout and upgrade remains pending.

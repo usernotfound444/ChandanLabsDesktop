@@ -103,7 +103,7 @@ pub fn valid_repo(s: &str) -> bool {
 }
 pub fn client() -> Result<Client> {
     Ok(Client::builder()
-        .user_agent("ChandanLabsDesktop/1.0.0")
+        .user_agent("ChandanLabsDesktop/1.0.1")
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(120))
         .redirect(reqwest::redirect::Policy::custom(|a| {

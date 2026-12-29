@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-29T00:44:15.862Z",
+  "checkedAt": "2026-12-29T02:19:28.360Z",
   "projects": [
     {
       "id": "filesense",
@@ -42,19 +42,19 @@
         "Study planning and learning resources",
         "Local reminders and backup"
       ],
-      "limits": "Private prerelease. Course-specific grade tables and some notification scenarios remain unverified or incomplete.",
+      "limits": "Course-specific grade tables and some notification scenarios remain unverified or incomplete.",
       "tone": "#6fd9be",
       "art": false,
-      "visibility": "private",
+      "visibility": "public",
       "version": "1.1.0",
       "releaseTag": "v1.1.0",
       "pre": true,
-      "stale": true,
-      "branch": null,
+      "stale": false,
+      "branch": "main",
       "screenshot": null,
-      "asset": null,
-      "checksumAsset": null,
-      "size": null
+      "asset": "CampusPilot_1.1.0_x64-setup.exe",
+      "checksumAsset": "SHA256SUMS.txt",
+      "size": 3119801
     },
     {
       "id": "lifeledger",
@@ -96,19 +96,19 @@
         "Wi-Fi, DNS and supported speed tests",
         "Session history, alerts and exportable reports"
       ],
-      "limits": "Private prerelease. Physical tethering and network interruption tests remain outstanding. Does not guarantee faster internet.",
+      "limits": "Physical tethering and network interruption tests remain outstanding. Does not guarantee faster internet.",
       "tone": "#76bdff",
       "art": false,
-      "visibility": "private",
+      "visibility": "public",
       "version": "1.0.0",
       "releaseTag": "v1.0.0",
       "pre": true,
-      "stale": true,
-      "branch": null,
+      "stale": false,
+      "branch": "main",
       "screenshot": null,
-      "asset": null,
-      "checksumAsset": null,
-      "size": null
+      "asset": "NetSense_1.0.0_x64-setup.exe",
+      "checksumAsset": "SHA256SUMS.txt",
+      "size": 3207241
     },
     {
       "id": "powerwatch",
@@ -123,19 +123,19 @@
         "Supported NVIDIA temperature and power",
         "Diagnostics, charging history and reports"
       ],
-      "limits": "Private prerelease. Sensor availability varies; CPU package temperature, CPU power and wall power are unavailable.",
+      "limits": "Sensor availability varies; CPU package temperature, CPU power and wall power are unavailable.",
       "tone": "#77e4ac",
       "art": false,
-      "visibility": "private",
+      "visibility": "public",
       "version": "1.0.0",
       "releaseTag": "v1.0.0",
       "pre": true,
-      "stale": true,
-      "branch": null,
+      "stale": false,
+      "branch": "main",
       "screenshot": null,
-      "asset": null,
-      "checksumAsset": null,
-      "size": null
+      "asset": "PowerWatch_1.0.0_x64-setup.exe",
+      "checksumAsset": "SHA256SUMS.txt",
+      "size": 3357735
     },
     {
       "id": "descent",
@@ -177,19 +177,47 @@
         "Standard, Hardcore and Practice modes",
         "Local records and achievements"
       ],
-      "limits": "Private prerelease. Controller hardware and extended human playtesting remain outstanding. Active runs cannot resume after quitting.",
+      "limits": "Controller hardware and extended human playtesting remain outstanding. Active runs cannot resume after quitting.",
       "tone": "#f2c37e",
       "art": false,
-      "visibility": "private",
+      "visibility": "public",
       "version": "1.0.0",
       "releaseTag": "v1.0.0",
       "pre": true,
-      "stale": true,
-      "branch": null,
+      "stale": false,
+      "branch": "main",
       "screenshot": null,
-      "asset": null,
-      "checksumAsset": null,
-      "size": null
+      "asset": "InfiniteTower_1.0.0_Windows_x64.zip",
+      "checksumAsset": "SHA256SUMS.txt",
+      "size": 35614152
+    },
+    {
+      "id": "repo-chandanlabsdesktop",
+      "repo": "ChandanLabsDesktop",
+      "name": "Chandan Labs Desktop",
+      "kind": "utility",
+      "category": "Software & Game Launcher",
+      "desc": "The native desktop launcher for discovering, downloading, installing, launching, and updating Chandan Labs applications and games.",
+      "features": [
+        "Automatic project discovery",
+        "Download and installation management",
+        "Installed software and game library",
+        "Version and update tracking",
+        "SHA-256 download integrity verification"
+      ],
+      "limits": "Windows x64 only. The prerelease installer is unsigned. Package verification depends on published checksums and signatures. Clean-machine installer and uninstall testing remains pending.",
+      "tone": "#88b8ff",
+      "art": false,
+      "visibility": "public",
+      "version": "1.0.0",
+      "releaseTag": "v1.0.0",
+      "pre": true,
+      "stale": false,
+      "branch": "main",
+      "screenshot": "docs/screenshots/overview.png",
+      "asset": "ChandanLabsDesktop_1.0.0_x64-setup.exe",
+      "checksumAsset": "SHA256SUMS.txt",
+      "size": 4183685
     },
     {
       "id": "repo-cloudvault",
@@ -221,4 +249,3 @@
     }
   ]
 }
-

@@ -6,6 +6,8 @@ Native Windows x64 software and game library by B D Chandan Behera, published by
 
 The application uses Tauri 2, Rust, React, TypeScript, Tokio, and SQLite. Public catalog data comes from the [Chandan Labs catalog](https://github.com/usernotfound444/ChandanLabs). Discovery also checks public repositories with the chandan-labs topic. GitHub sign-in is unnecessary.
 
+Project previews for the nine existing products are bundled as public images and work offline. New projects can show their published owner-controlled screenshot when available. Endless Descent currently uses original game artwork; a gameplay screenshot has not been published.
+
 ## Build
 
 Install the Windows MSVC C++ build tools and Windows SDK, Rust stable, Node.js 22, and Microsoft Edge WebView2. From PowerShell

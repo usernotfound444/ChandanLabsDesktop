@@ -26,6 +26,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Verify bundled previews
+        shell: pwsh
+        run: |
+          $images = @('filesense','campuspilot','lifeledger','netsense','powerwatch','endlessdescent','infinitetower','cloudvault','chandanlabsdesktop')
+          foreach ($image in $images) {
+            $file = "dist/project-images/$image.png"
+            if (!(Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -lt 1) { throw "Missing preview $file" }
+          }
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
       - run: cargo test --manifest-path src-tauri/Cargo.toml
@@ -36,7 +44,10 @@ jobs:
           $files = @(Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe)
           if ($files.Count -ne 1) { throw "Expected exactly one NSIS installer" }
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          $name = 'ChandanLabsDesktop_1.0.0_x64-setup.exe'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $configVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($version -ne $configVersion) { throw 'Version mismatch' }
+          $name = "ChandanLabsDesktop_${version}_x64-setup.exe"
           Copy-Item -LiteralPath $files[0].FullName -Destination "artifacts/$name"
           $hash = (Get-FileHash "artifacts/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $name" | Set-Content -Encoding utf8 artifacts/SHA256SUMS.txt
@@ -46,17 +57,19 @@ jobs:
           name: ChandanLabsDesktop-windows-x64
           path: artifacts/*
       - name: Publish prerelease
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish release]'))
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = @('artifacts/ChandanLabsDesktop_1.0.0_x64-setup.exe', 'artifacts/SHA256SUMS.txt', 'artifacts/RELEASE_NOTES.md')
-          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY *> $null
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -ne $tag) { throw "Tag/version mismatch" }
+          $files = @("artifacts/ChandanLabsDesktop_${version}_x64-setup.exe", 'artifacts/SHA256SUMS.txt', 'artifacts/RELEASE_NOTES.md')
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --clobber
-            if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
-            gh release edit $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --notes-file RELEASE_NOTES.md --prerelease
+            Write-Output "Release $tag already exists; preserving its assets."
           } else {
-            gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --title "Chandan Labs Desktop $env:GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md --prerelease
+            gh release create $tag @files --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Chandan Labs Desktop $version" --notes-file RELEASE_NOTES.md --prerelease
+            if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
           }
