@@ -1,0 +1,6 @@
+export interface Asset { id: number; name: string; url: string; size: number; digest?: string }
+export interface Project { id: string; repo: string; name: string; kind: string; category: string; desc: string; features: string[]; limits: string; screenshot?: string; visibility: string; version: string; releaseTag: string; pre: boolean; releaseUrl?: string; notes: string; assets: Asset[]; verifiedAt?: string; publishedAt?: string; updatedAt?: string }
+export interface Installed { id: string; repo: string; name: string; version: string; kind: string; location: string; exe?: string; source: string; size?: number; lastLaunch?: string }
+export interface Job { id: string; repo: string; title: string; tag: string; asset: Asset; path: string; state: string; bytes: number; speed: number; error?: string; sha256?: string; integrity: string; signature: string; createdAt: string }
+export interface Settings { theme: string; downloads: string; apps: string; games: string; startupCheck: boolean; showPrerelease: boolean; startWithWindows: boolean; bandwidthKib: number }
+export interface Snapshot { catalog: { projects: Project[]; checkedAt?: string; warning?: string }; installed: Installed[]; downloads: Job[]; favorites: string[]; settings: Settings }
