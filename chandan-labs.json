@@ -4,6 +4,6 @@
   "category": "Software & Game Launcher",
   "description": "The native desktop launcher for discovering, downloading, installing, launching, and updating Chandan Labs applications and games.",
   "features": ["Automatic project discovery", "Download and installation management", "Installed software and game library", "Version and update tracking", "SHA-256 download integrity verification"],
-  "limitations": "Windows x64 only. Packages may be unsigned or lack published checksums. Windows desktop verification remains pending.",
-  "screenshot": null
+  "limitations": "Windows x64 only. The prerelease installer is unsigned. Package verification depends on published checksums and signatures. Clean-machine installer and uninstall testing remains pending.",
+  "screenshot": "docs/screenshots/overview.png"
 }

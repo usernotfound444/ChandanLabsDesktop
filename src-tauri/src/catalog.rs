@@ -50,6 +50,7 @@ pub struct Catalog {
 }
 #[derive(Deserialize)]
 struct Source {
+    schema: u32,
     projects: Vec<Project>,
 }
 #[derive(Deserialize)]
@@ -260,6 +261,9 @@ pub async fn inspect(c: &Client, mut p: Project, include_pre: bool) -> Result<Pr
 pub async fn refresh(c: &Client, previous: Catalog, include_pre: bool) -> Result<Catalog> {
     let response = c.get(CATALOG).send().await?.error_for_status()?;
     let source: Source = response.json().await.context("Invalid catalog schema")?;
+    if source.schema != 1 {
+        bail!("Unsupported catalog schema {}", source.schema);
+    }
     let mut projects = source.projects;
     let search: Search = api(
         c,
@@ -319,7 +323,13 @@ pub async fn refresh(c: &Client, previous: Catalog, include_pre: bool) -> Result
     for mut p in projects {
         match inspect(c, p.clone(), include_pre).await {
             Ok(p) => out.push(p),
-            Err(_) => {
+            Err(e) => {
+                // A missing public repository may be private or deleted. Network and
+                // rate-limit failures must preserve the last successful snapshot.
+                let missing = missing_repository(&e);
+                if !missing {
+                    return Err(e).context("Could not verify all repositories");
+                }
                 failures += 1;
                 p.visibility = "restricted or unverified".into();
                 p.verified_at = None;
@@ -348,6 +358,9 @@ pub async fn refresh(c: &Client, previous: Catalog, include_pre: bool) -> Result
         },
     })
 }
+fn missing_repository(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<reqwest::Error>().and_then(|e| e.status()) == Some(StatusCode::NOT_FOUND)
+}
 pub fn newer(latest: &str, installed: &str) -> bool {
     match (
         semver::Version::parse(latest.trim_start_matches('v')),
@@ -360,6 +373,15 @@ pub fn newer(latest: &str, installed: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn transient_errors_do_not_mark_repositories_private() {
+        assert!(!missing_repository(&anyhow::anyhow!(
+            "GitHub API rate limit"
+        )));
+        assert!(!missing_repository(
+            &std::io::Error::other("offline").into()
+        ));
+    }
     #[test]
     fn versions() {
         assert!(newer("v2.0.0", "1.9.9"));

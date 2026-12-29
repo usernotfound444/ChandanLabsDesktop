@@ -2,6 +2,8 @@
 
 Native Windows x64 software and game library by B D Chandan Behera, published by Chandan Labs.
 
+![Chandan Labs Desktop home screen](docs/screenshots/overview.png)
+
 The application uses Tauri 2, Rust, React, TypeScript, Tokio, and SQLite. Public catalog data comes from the [Chandan Labs catalog](https://github.com/usernotfound444/ChandanLabs). Discovery also checks public repositories with the chandan-labs topic. GitHub sign-in is unnecessary.
 
 ## Build

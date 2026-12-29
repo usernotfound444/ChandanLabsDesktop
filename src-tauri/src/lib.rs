@@ -110,6 +110,11 @@ async fn refresh_inner(app: &App, handle: &AppHandle) -> Result<()> {
         }
         Err(e) => {
             let mut old = old;
+            for p in &mut old.projects {
+                if p.verified_at.is_some() {
+                    p.visibility = "cached public".into();
+                }
+            }
             old.warning = Some(format!(
                 "Refresh unavailable. Showing cached information. {e}"
             ));

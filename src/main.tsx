@@ -44,7 +44,7 @@ function ProjectCard({p,favorite,onOpen,onFavorite}:{p:Project;favorite:boolean;
       <div className="card-meta"><span>{p.kind==='game'?'GAME':'APPLICATION'}</span><span className="meta-dot"/>{p.version?'v'+p.version:'No release'}</div>
       <button className="card-title" onClick={onOpen}>{p.name}<ChevronRight size={17}/></button>
       <p>{p.desc || 'No project description has been published.'}</p>
-      <div className="card-foot"><span className={'status-dot '+(p.verifiedAt?'':'muted')}/>{p.verifiedAt?'Public repository':'Unverified repository'}{p.pre&&<span className="pill">Prerelease</span>}</div>
+      <div className="card-foot"><span className={'status-dot '+(p.visibility==='public'?'':'muted')}/>{p.visibility==='public'?'Public repository':p.visibility==='cached public'?'Cached public repository':'Unverified repository'}{p.pre&&<span className="pill">Prerelease</span>}</div>
     </div>
   </article>;
 }
@@ -89,6 +89,7 @@ function App() {
   const projects=data?.catalog.projects||[], installed=data?.installed||[], favorites=data?.favorites||[];
   const updates=installed.filter(i=>projects.some(p=>p.repo.toLowerCase()===i.repo.toLowerCase()&&p.verifiedAt&&newer(p.version,i.version)));
   const current=projects.find(p=>p.repo===selected);
+  const offlineCatalog=!!data?.catalog.warning?.startsWith('Refresh unavailable');
   const visible=useMemo(()=>{
     let list=[...projects]; if(page==='Applications')list=list.filter(p=>p.kind!=='game'); if(page==='Games')list=list.filter(p=>p.kind==='game'); if(page==='Favorites')list=list.filter(p=>favorites.includes(p.repo));
     if(query.trim()) {const q=query.toLowerCase();list=list.filter(p=>(p.name+' '+p.desc+' '+p.category).toLowerCase().includes(q));}
@@ -129,10 +130,11 @@ function App() {
           <button className="icon-btn theme-btn" aria-label="Toggle theme" onClick={()=>void act(()=>call('save_settings',{value:{...data.settings,theme:data.settings.theme==='dark'?'light':'dark'}}))}>{data.settings.theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button></div>
       </header>
       <div className="content">
+        {offlineCatalog&&<div className="catalog-warning" role="status">Catalog refresh is unavailable. Showing the last successful catalog. Downloads require a fresh public release check.</div>}
         {current ? <>
           <button className="back" onClick={()=>setSelected(null)}><ArrowLeft size={16}/> Back to {page}</button>
           <section className="detail-hero"><Art p={current} large/><div><div className="eyebrow">{current.category||'Chandan Labs project'}</div><h1>{current.name}</h1><p>{current.desc}</p>
-            <div className="actions wrap"><button className="primary" disabled={!current.verifiedAt||!packageAsset(current.assets)||busy} onClick={()=>doDownload(current)}><ArrowDownToLine size={17}/> Download</button>
+            <div className="actions wrap"><button className="primary" disabled={offlineCatalog||!current.verifiedAt||!packageAsset(current.assets)||busy} onClick={()=>doDownload(current)}><ArrowDownToLine size={17}/> Download</button>
             <button className="secondary" onClick={()=>favorite(current)}><Heart size={16}/> {favorites.includes(current.repo)?'Favorited':'Favorite'}</button>
             <button className="secondary" onClick={()=>void act(()=>call('open_link',{url:'https://github.com/usernotfound444/'+current.repo}))}><ExternalLink size={16}/> Repository</button>
             {current.releaseUrl&&<button className="secondary" onClick={()=>void act(()=>call('open_link',{url:current.releaseUrl}))}>Release <ExternalLink size={15}/></button>}</div></div></section>
@@ -140,7 +142,7 @@ function App() {
           <section className="panel"><h2>Features</h2>{current.features.length?<ul>{current.features.map(f=><li key={f}>{f}</li>)}</ul>:<p>No features published.</p>}<h2>Known limitations</h2><p>{current.limits||'No limitations published.'}</p></section></div>
           {current.screenshot&&<section className="panel"><h2>Gallery</h2><img className="gallery" src={current.screenshot} alt={current.name+' project screenshot'}/></section>}
           <section className="panel"><h2>Release notes</h2><p className="notes">{current.notes||'No release notes available.'}</p></section>
-          {current.assets.filter(a=>isPackage(a.name)).length>1&&<section className="panel"><h2>Release packages</h2>{current.assets.filter(a=>isPackage(a.name)).map(a=><div className="asset-row" key={a.id}><span>{a.name} · {bytes(a.size)}</span><button className="secondary" disabled={busy||!current.verifiedAt} onClick={()=>void act(()=>call('queue_download',{repo:current.repo,assetId:a.id}),'Download queued.')}>Download</button></div>)}</section>}
+          {current.assets.filter(a=>isPackage(a.name)).length>1&&<section className="panel"><h2>Release packages</h2>{current.assets.filter(a=>isPackage(a.name)).map(a=><div className="asset-row" key={a.id}><span>{a.name} · {bytes(a.size)}</span><button className="secondary" disabled={busy||offlineCatalog||!current.verifiedAt} onClick={()=>void act(()=>call('queue_download',{repo:current.repo,assetId:a.id}),'Download queued.')}>Download</button></div>)}</section>}
         </> : <>
           {page==='Home'&&featured&&<>
             <div className="page-heading home-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> DESKTOP WORKSPACE</div><h1>Welcome to Chandan Labs</h1><p>Your applications, games, and updates in one place.</p></div>
