@@ -199,6 +199,24 @@ pub fn executable(path: &Path) -> Result<PathBuf> {
 mod tests {
     use super::*;
     #[test]
+    fn archive_traversal_is_rejected_before_creating_destination() {
+        use std::io::Write;
+        let t = tempfile::tempdir().unwrap();
+        let archive = t.path().join("unsafe.zip");
+        {
+            let f = File::create(&archive).unwrap();
+            let mut zip = zip::ZipWriter::new(f);
+            zip.start_file("../escape.exe", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"test").unwrap();
+            zip.finish().unwrap();
+        }
+        let dest = t.path().join("new");
+        assert!(extract_zip(&archive, &dest).is_err());
+        assert!(!dest.exists());
+        assert!(!t.path().join("escape.exe").exists());
+    }
+    #[test]
     fn paths() {
         for n in ["../x", "C:/x", "/x", "a\\b", "a/CON.txt", "a/../x", "x."] {
             assert!(safe_relative(n).is_err(), "{n}");

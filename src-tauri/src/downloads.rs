@@ -174,7 +174,14 @@ impl Manager {
         let me = self.clone();
         tauri::async_runtime::spawn(async move {
             let _slot = me.slots.clone().acquire_owned().await;
-            let result = me.transfer(&mut j, &control, limit).await;
+            let mut result = me.transfer(&mut j, &control, limit).await;
+            for delay in [2, 5] {
+                if result.is_ok() || control.load(Ordering::Relaxed) != 0 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(delay)).await;
+                result = me.transfer(&mut j, &control, limit).await;
+            }
             if let Err(e) = result {
                 j.state = if control.load(Ordering::Relaxed) == 1 {
                     "paused"
@@ -332,11 +339,11 @@ impl Manager {
         }
         .into();
         j.sha256 = Some(hash);
-        j.signature = crate::platform::signature(&part, &j.asset.name);
         if path.exists() {
             bail!("Download destination already exists");
         }
         tokio::fs::rename(&part, &path).await?;
+        j.signature = crate::platform::signature(&path, &j.asset.name);
         j.state = "complete".into();
         Ok(())
     }

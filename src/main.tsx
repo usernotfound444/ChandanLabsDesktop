@@ -99,6 +99,7 @@ function App() {
   const cards=(list:Project[])=> <div className="card-grid">{list.map(p=><ProjectCard key={p.repo} p={p} favorite={favorites.includes(p.repo)} onOpen={()=>setSelected(p.repo)} onFavorite={()=>favorite(p)}/>)}</div>;
   const search=(value:string)=>{setQuery(value);setSelected(null);if(page!=='Discover')setPage('Discover');};
   const featured=projects.find(p=>p.repo==='FileSense'&&p.verifiedAt)||projects.find(p=>p.verifiedAt)||projects[0];
+  const recent=(key:'publishedAt'|'updatedAt')=>projects.filter(p=>p.verifiedAt&&p[key]).sort((a,b)=>(b[key]||'').localeCompare(a[key]||'')).slice(0,4);
   const doDownload=(p:Project)=>{const a=packageAsset(p.assets);if(a)void act(()=>call('queue_download',{repo:p.repo,assetId:a.id}),'Download queued. View progress in Downloads.');};
   const appActions=(i:Installed)=> <div className="actions wrap">
     {i.exe?<button className="primary" onClick={()=>void act(()=>call('launch_app',{id:i.id}),'Application launched.')}><Play size={16}/> Launch</button>:
@@ -152,6 +153,14 @@ function App() {
             </section>
             <div className="section-heading"><div><div className="eyebrow">CATALOG</div><h2>Explore projects</h2></div><button className="text-btn" onClick={()=>navigate('Discover')}>View all <ArrowRight size={16}/></button></div>
             {cards(projects.slice(0,6))}
+            <div className="detail-grid recent-grid">
+              {([['Recently released','publishedAt'],['Recently updated','updatedAt']] as const).map(([title,key])=>
+                <section className="panel" key={key}><h2>{title}</h2>
+                  {recent(key).length?recent(key).map(p=><button className="recent-row" key={p.repo} onClick={()=>setSelected(p.repo)}>
+                    <span>{p.name}<small>{dateLabel(p[key])}</small></span><ChevronRight size={16}/>
+                  </button>):<p>No verified dates available.</p>}
+                </section>)}
+            </div>
           </>}
           {(['Discover','Applications','Games','Favorites'] as Page[]).includes(page)&&<>
             <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> CATALOG</div><h1>{page}</h1><p>{query?'Search results for “'+query+'”':page==='Favorites'?'Projects saved for quick access.':'Browse Chandan Labs software and games.'}</p></div>
