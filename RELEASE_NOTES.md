@@ -1,7 +1,9 @@
-# Chandan Labs Desktop 1.0.1
+# Chandan Labs Desktop 1.0.2
 
-This visual upgrade includes the nine existing public project images, displayed on catalog cards, project details, Home spotlight, Downloads, installation review, Library and Updates. Full-frame screenshots are available offline. New projects can display published screenshots and fall back to original generic icons if unavailable.
+- Bundles actual AppPilot and DocForge screenshots, alongside the previous nine previews.
+- Bundles the current eleven-project catalog, including upgraded installations.
+- Catalog browsing no longer depends on successful GitHub API checks for every repository. New projects appear from the automatically refreshed public catalog.
+- Check Release verifies the selected project before downloading; existing download integrity and approval checks remain in place.
+- Enable Show prereleases in Settings to download unsigned prereleases.
 
-Endless Descent uses its existing original game artwork, since no gameplay screenshot is published. The launcher preview uses the previously published 1.0.0 screenshot.
-
-Download verification and installation approval are unchanged. This Windows x64 installer is unsigned and remains a prerelease pending interactive installation, uninstallation and self-update validation.
+Windows x64 unsigned prerelease. Interactive upgrade and native UI testing remain pending.

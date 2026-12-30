@@ -104,7 +104,7 @@ function App() {
     setDestination(root?root.replace(/[\\/]+$/,'')+'\\'+j.title+' '+j.tag:'');setDialog({kind:'install',job:j});};
   const confirm=(title:string,body:string,action:()=>Promise<void>)=>setDialog({kind:'confirm',title,body,action});
   const projects=data?.catalog.projects||[], installed=data?.installed||[], favorites=data?.favorites||[];
-  const updates=installed.filter(i=>projects.some(p=>p.repo.toLowerCase()===i.repo.toLowerCase()&&p.verifiedAt&&newer(p.version,i.version)));
+  const updates=installed.filter(i=>projects.some(p=>p.repo.toLowerCase()===i.repo.toLowerCase()&&(p.visibility==='public'||p.visibility==='cached public')&&(!p.pre||data?.settings.showPrerelease)&&newer(p.version,i.version)));
   const current=projects.find(p=>p.repo===selected);
   const findProject=(repo:string,name:string,kind='utility'):ImageProject=>projects.find(p=>p.repo.toLowerCase()===repo.toLowerCase())||{repo,name,kind};
   const offlineCatalog=!!data?.catalog.warning?.startsWith('Refresh unavailable');
@@ -138,7 +138,7 @@ function App() {
         {group&&<div className="nav-group">{group}</div>}
         <button className={'nav-item '+(page===label&&!current?'chosen':'')} onClick={()=>navigate(label)}><Icon size={19} strokeWidth={1.8}/><span>{label}</span>{label==='Updates'&&updates.length>0&&<b className="nav-count">{updates.length}</b>}</button>
       </React.Fragment>)}</nav>
-      <div className="sidebar-bottom"><div className="device-icon"><Activity size={19}/></div><div><strong>Local workspace</strong><span>Version 1.0.1</span></div></div>
+      <div className="sidebar-bottom"><div className="device-icon"><Activity size={19}/></div><div><strong>Local workspace</strong><span>Version 1.0.2</span></div></div>
     </aside>
     <main className="main">
       <header className="topbar">
@@ -152,15 +152,16 @@ function App() {
         {current ? <>
           <button className="back" onClick={()=>setSelected(null)}><ArrowLeft size={16}/> Back to {page}</button>
           <section className="detail-hero"><ProjectPreview p={current} mode="hero"/><div><div className="eyebrow">{current.category||'Chandan Labs project'}</div><h1>{current.name}</h1><p>{current.desc}</p>
-            <div className="actions wrap"><button className="primary" disabled={offlineCatalog||!current.verifiedAt||!packageAsset(current.assets)||busy} onClick={()=>doDownload(current)}><ArrowDownToLine size={17}/> Download</button>
+            <div className="actions wrap"><button className="primary" disabled={busy||(current.pre&&!data.settings.showPrerelease)} onClick={()=>{if(current.verifiedAt&&packageAsset(current.assets))doDownload(current);else void act(()=>call('verify_project',{repo:current.repo}),'Release verified. Select Download to continue.');}}><ArrowDownToLine size={17}/> {current.verifiedAt&&packageAsset(current.assets)?'Download':'Check release'}</button>
             <button className="secondary" onClick={()=>favorite(current)}><Heart size={16}/> {favorites.includes(current.repo)?'Favorited':'Favorite'}</button>
             <button className="secondary" onClick={()=>void act(()=>call('open_link',{url:'https://github.com/usernotfound444/'+current.repo}))}><ExternalLink size={16}/> Repository</button>
             {current.releaseUrl&&<button className="secondary" onClick={()=>void act(()=>call('open_link',{url:current.releaseUrl}))}>Release <ExternalLink size={15}/></button>}</div></div></section>
+          {current.pre&&!data.settings.showPrerelease&&<p className="catalog-warning">Enable Show prereleases in Settings to download this release.</p>}
           <div className="detail-grid"><section className="panel"><h2>Project details</h2><dl><dt>Latest version</dt><dd>{current.version||'Unavailable'}</dd><dt>Release status</dt><dd>{current.pre?'Prerelease':'Stable or unavailable'}</dd><dt>Download size</dt><dd>{bytes(packageAsset(current.assets)?.size)}</dd><dt>Repository</dt><dd>{current.visibility}</dd><dt>Signature</dt><dd>Checked after download</dd></dl></section>
           <section className="panel"><h2>Features</h2>{current.features.length?<ul>{current.features.map(f=><li key={f}>{f}</li>)}</ul>:<p>No features published.</p>}<h2>Known limitations</h2><p>{current.limits||'No limitations published.'}</p></section></div>
           {projectImageSources(current.repo,current.screenshot).length>0&&<section className="panel"><h2>{current.repo.toLowerCase()==='endlessdescent'?'Game artwork':'Screenshot'}</h2><ProjectPreview p={current} mode="gallery"/></section>}
           <section className="panel"><h2>Release notes</h2><p className="notes">{current.notes||'No release notes available.'}</p></section>
-          {current.assets.filter(a=>isPackage(a.name)).length>1&&<section className="panel"><h2>Release packages</h2>{current.assets.filter(a=>isPackage(a.name)).map(a=><div className="asset-row" key={a.id}><span>{a.name} · {bytes(a.size)}</span><button className="secondary" disabled={busy||offlineCatalog||!current.verifiedAt} onClick={()=>void act(()=>call('queue_download',{repo:current.repo,assetId:a.id}),'Download queued.')}>Download</button></div>)}</section>}
+          {current.assets.filter(a=>isPackage(a.name)).length>1&&<section className="panel"><h2>Release packages</h2>{current.assets.filter(a=>isPackage(a.name)).map(a=><div className="asset-row" key={a.id}><span>{a.name} · {bytes(a.size)}</span><button className="secondary" disabled={busy||!current.verifiedAt||(current.pre&&!data.settings.showPrerelease)} onClick={()=>void act(()=>call('queue_download',{repo:current.repo,assetId:a.id}),'Download queued.')}>Download</button></div>)}</section>}
         </> : <>
           {page==='Home'&&featured&&<>
             <div className="page-heading home-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> DESKTOP WORKSPACE</div><h1>Welcome to Chandan Labs</h1><p>Your applications, games, and updates in one place.</p></div>
@@ -214,7 +215,7 @@ function App() {
             <label>Per-download bandwidth limit (KiB/s, 0 = unlimited)<input type="number" min="0" max="1000000" value={draft.bandwidthKib} onChange={e=>setDraft({...draft,bandwidthKib:Math.max(0,Number(e.target.value))})}/></label>
             <h2>Startup and releases</h2>{([['Notify about available updates','startupCheck'],['Show prereleases','showPrerelease'],['Start with Windows','startWithWindows']] as const).map(([label,k])=><label className="check-label" key={k}><input type="checkbox" checked={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.checked})}/>{label}</label>)}
             <button className="primary" onClick={()=>void act(()=>call('save_settings',{value:draft}),'Settings saved.')}>Save settings</button></section></>}
-          {page==='About Chandan Labs'&&<><div className="page-heading"><div><div className="eyebrow">ABOUT</div><h1>Chandan Labs Desktop</h1><p>Version 1.0.1</p></div></div><section className="panel about"><div className="brand-icon"><Mark/></div><h2>Chandan Labs</h2><p>Native software and game library by B D Chandan Behera.</p><button className="secondary" onClick={()=>void act(()=>call('open_link',{url:'https://github.com/usernotfound444/ChandanLabs'}))}>Visit catalog repository <ExternalLink size={16}/></button></section></>}
+          {page==='About Chandan Labs'&&<><div className="page-heading"><div><div className="eyebrow">ABOUT</div><h1>Chandan Labs Desktop</h1><p>Version 1.0.2</p></div></div><section className="panel about"><div className="brand-icon"><Mark/></div><h2>Chandan Labs</h2><p>Native software and game library by B D Chandan Behera.</p><button className="secondary" onClick={()=>void act(()=>call('open_link',{url:'https://github.com/usernotfound444/ChandanLabs'}))}>Visit catalog repository <ExternalLink size={16}/></button></section></>}
         </>}
         <footer className="content-footer"><span className={'status-dot '+(!data.catalog.checkedAt?'muted':'')}/><span>{data.catalog.checkedAt?'Catalog checked '+dateLabel(data.catalog.checkedAt):'Cached catalog · verification pending'}</span>
           {data.catalog.warning&&<span className="footer-warning" title={data.catalog.warning}> · {data.catalog.warning}</span>}</footer>

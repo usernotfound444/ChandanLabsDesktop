@@ -1,8 +1,7 @@
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use reqwest::{Client, StatusCode};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::time::Duration;
 
 pub const OWNER: &str = "usernotfound444";
@@ -21,6 +20,7 @@ pub struct Project {
     pub features: Vec<String>,
     pub limits: String,
     pub screenshot: Option<String>,
+    pub branch: Option<String>,
     pub visibility: String,
     pub version: String,
     pub release_tag: String,
@@ -85,10 +85,6 @@ struct ApiAsset {
     size: u64,
     digest: Option<String>,
 }
-#[derive(Deserialize)]
-struct Search {
-    items: Vec<Repo>,
-}
 
 pub fn now() -> String {
     Utc::now().to_rfc3339()
@@ -103,7 +99,7 @@ pub fn valid_repo(s: &str) -> bool {
 }
 pub fn client() -> Result<Client> {
     Ok(Client::builder()
-        .user_agent("ChandanLabsDesktop/1.0.1")
+        .user_agent("ChandanLabsDesktop/1.0.2")
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(120))
         .redirect(reqwest::redirect::Policy::custom(|a| {
@@ -145,7 +141,13 @@ fn owned(r: &Repo) -> bool {
         && valid_repo(&r.name)
 }
 fn screenshot_url(repo: &str, branch: &str, path: &str) -> Option<String> {
-    if path.is_empty() || path.contains("..") || path.starts_with('/') || path.contains('\\') {
+    if !valid_repo(repo)
+        || !valid_repo(branch)
+        || path.is_empty()
+        || path.contains("..")
+        || path.starts_with('/')
+        || path.contains('\\')
+    {
         return None;
     }
     let mut u = url::Url::parse("https://raw.githubusercontent.com/").ok()?;
@@ -258,108 +260,78 @@ pub async fn inspect(c: &Client, mut p: Project, include_pre: bool) -> Result<Pr
     }
     Ok(p)
 }
-pub async fn refresh(c: &Client, previous: Catalog, include_pre: bool) -> Result<Catalog> {
-    let response = c.get(CATALOG).send().await?.error_for_status()?;
-    let source: Source = response.json().await.context("Invalid catalog schema")?;
+fn browsing_projects(source: Source) -> Result<Vec<Project>> {
     if source.schema != 1 {
         bail!("Unsupported catalog schema {}", source.schema);
     }
-    let mut projects = source.projects;
-    let search: Search = api(
-        c,
-        &format!("/search/repositories?q=user:{OWNER}+topic:chandan-labs+is:public&per_page=100"),
-    )
-    .await?;
-    for r in search.items.into_iter().filter(owned) {
-        if !projects
-            .iter()
-            .any(|p| p.repo.eq_ignore_ascii_case(&r.name))
+    let mut projects: Vec<Project> = Vec::new();
+    for mut p in source.projects {
+        if !valid_repo(&p.repo)
+            || projects
+                .iter()
+                .any(|old| old.repo.eq_ignore_ascii_case(&p.repo))
         {
-            let mut p = Project {
-                id: r.name.to_lowercase(),
-                repo: r.name.clone(),
-                name: r.name.clone(),
-                desc: r.description.unwrap_or_default(),
-                kind: "utility".into(),
-                category: "Software".into(),
-                ..Default::default()
-            };
-            if let Ok(resp) = c
-                .get(format!(
-                    "https://raw.githubusercontent.com/{OWNER}/{}/{}/chandan-labs.json",
-                    r.name, r.default_branch
-                ))
-                .send()
-                .await
-            {
-                if let Ok(meta) = resp.error_for_status().and_then(|r| Ok(r)) {
-                    if let Ok(v) = meta.json::<Value>().await {
-                        if let Some(s) = v["name"].as_str() {
-                            p.name = s.into();
-                        }
-                        if let Some(s) = v["description"].as_str() {
-                            p.desc = s.into();
-                        }
-                        if let Some(s) = v["kind"].as_str() {
-                            p.kind = if s == "game" { "game" } else { "utility" }.into();
-                        }
-                        if let Some(s) = v["category"].as_str() {
-                            p.category = s.into();
-                        }
-                        if let Some(s) = v["limitations"].as_str() {
-                            p.limits = s.into();
-                        }
-                        p.features =
-                            serde_json::from_value(v["features"].clone()).unwrap_or_default();
-                        p.screenshot = v["screenshot"].as_str().map(String::from);
-                    }
-                }
-            }
-            projects.push(p);
+            continue;
         }
-    }
-    let mut out = Vec::new();
-    let mut failures = 0;
-    for mut p in projects {
-        match inspect(c, p.clone(), include_pre).await {
-            Ok(p) => out.push(p),
-            Err(e) => {
-                // A missing public repository may be private or deleted. Network and
-                // rate-limit failures must preserve the last successful snapshot.
-                let missing = missing_repository(&e);
-                if !missing {
-                    return Err(e).context("Could not verify all repositories");
-                }
-                failures += 1;
-                p.visibility = "restricted or unverified".into();
-                p.verified_at = None;
-                p.assets.clear();
-                p.release_url = None;
-                if let Some(old) = previous
-                    .projects
-                    .iter()
-                    .find(|x| x.repo.eq_ignore_ascii_case(&p.repo))
-                {
-                    p.version = old.version.clone();
-                }
-                out.push(p);
+        if p.visibility == "public" {
+            p.visibility = "cached public".into();
+        } else {
+            p.visibility = "restricted or unverified".into();
+        }
+        if let Some(path) = p.screenshot.take() {
+            if p.visibility == "cached public" {
+                p.screenshot = screenshot_url(
+                    &p.repo,
+                    p.branch.as_deref().unwrap_or("main"),
+                    &path,
+                );
             }
+        }
+        // Listing data is not a live release authorization.
+        p.verified_at = None;
+        p.release_url = None;
+        p.assets.clear();
+        projects.push(p);
+    }
+    if projects.is_empty() {
+        bail!("Empty catalog");
+    }
+    Ok(projects)
+}
+pub fn bundled_projects() -> Result<Vec<Project>> {
+    let source: Source = serde_json::from_str(
+        include_str!("../../catalog-source.json").trim_start_matches('\u{feff}'),
+    )?;
+    browsing_projects(source)
+}
+pub async fn refresh(c: &Client, previous: Catalog, include_pre: bool) -> Result<Catalog> {
+    let response = c.get(CATALOG).send().await?.error_for_status()?;
+    let source: Source = response.json().await.context("Invalid catalog schema")?;
+    let mut projects = browsing_projects(source)?;
+    // Preserve already checked assets only when the published release still matches.
+    // Manager::enqueue independently checks the actual public release again.
+    for p in &mut projects {
+        if p.visibility != "cached public" || (p.pre && !include_pre) {
+            continue;
+        }
+        if let Some(old) = previous.projects.iter().find(|old| {
+            old.repo.eq_ignore_ascii_case(&p.repo)
+                && old.release_tag == p.release_tag
+                && old.verified_at.is_some()
+                && (!old.pre || include_pre)
+        }) {
+            p.assets = old.assets.clone();
+            p.release_url = old.release_url.clone();
+            p.verified_at = old.verified_at.clone();
+            p.published_at = old.published_at.clone();
+            p.updated_at = old.updated_at.clone();
         }
     }
     Ok(Catalog {
-        projects: out,
+        projects,
         checked_at: Some(now()),
-        warning: if failures > 0 {
-            Some(format!(
-                "{failures} repositories could not be verified as public."
-            ))
-        } else {
-            None
-        },
+        warning: None,
     })
-}
-fn missing_repository(e: &anyhow::Error) -> bool {
-    e.downcast_ref::<reqwest::Error>().and_then(|e| e.status()) == Some(StatusCode::NOT_FOUND)
 }
 pub fn newer(latest: &str, installed: &str) -> bool {
     match (
@@ -374,13 +346,15 @@ pub fn newer(latest: &str, installed: &str) -> bool {
 mod tests {
     use super::*;
     #[test]
-    fn transient_errors_do_not_mark_repositories_private() {
-        assert!(!missing_repository(&anyhow::anyhow!(
-            "GitHub API rate limit"
-        )));
-        assert!(!missing_repository(
-            &std::io::Error::other("offline").into()
-        ));
+    fn bundled_listing_includes_new_projects_without_authorizing_downloads() {
+        let projects = bundled_projects().unwrap();
+        for repo in ["AppPilot", "DocForge"] {
+            let p = projects.iter().find(|p| p.repo == repo).unwrap();
+            let url = p.screenshot.as_deref().unwrap();
+            assert!(url.starts_with("https://raw.githubusercontent.com/usernotfound444/"));
+            assert!(p.assets.is_empty());
+            assert!(p.verified_at.is_none());
+        }
     }
     #[test]
     fn versions() {

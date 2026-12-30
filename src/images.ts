@@ -1,8 +1,8 @@
-// The nine existing, publicly published project images ship with the app.
+// The eleven existing, publicly published project images ship with the app.
 // Future projects can use an owner-controlled raw GitHub screenshot URL.
 const bundled = new Set([
   'filesense','campuspilot','lifeledger','netsense','powerwatch',
-  'endlessdescent','infinitetower','cloudvault','chandanlabsdesktop'
+  'endlessdescent','infinitetower','cloudvault','chandanlabsdesktop','apppilot','docforge'
 ]);
 export function projectImageSources(repo:string,screenshot?:string):string[] {
   const key=repo.toLowerCase();

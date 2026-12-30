@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {projectImageSources,projectImageLabel} from './images';
 describe('project preview images',()=>{
   it('bundles an offline preview for every existing project',()=>{
-    for (const repo of ['FileSense','CampusPilot','LifeLedger','NetSense','PowerWatch','EndlessDescent','InfiniteTower','CloudVault','ChandanLabsDesktop']) {
+    for (const repo of ['FileSense','CampusPilot','LifeLedger','NetSense','PowerWatch','EndlessDescent','InfiniteTower','CloudVault','ChandanLabsDesktop','AppPilot','DocForge']) {
       expect(projectImageSources(repo)[0]).toBe('/project-images/'+repo.toLowerCase()+'.png');
     }
   });

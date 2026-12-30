@@ -21,3 +21,7 @@ The native screenshot in docs/screenshots/overview.png was captured from the Win
 ## Version 1.0.1
 
 The image update bundles verified public artwork and screenshots for the nine existing projects. Image-source selection tests cover all bundled projects, new public screenshot URLs, invalid metadata and artwork labeling. The existing Windows CI builds the updated version. Interactive native validation of the new layout and upgrade remains pending.
+
+## Version 1.0.2
+
+Catalog browsing is separated from per-project live verification. AppPilot and DocForge are bundled with real public screenshots. The current catalog snapshot seeds missing entries in upgraded installations without deleting local records. Windows CI and interactive upgrade verification are pending at the time of this change.

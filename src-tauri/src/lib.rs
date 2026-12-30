@@ -90,6 +90,7 @@ async fn refresh_inner(app: &App, handle: &AppHandle) -> Result<()> {
                     for i in items {
                         if new.projects.iter().any(|p| {
                             p.repo.eq_ignore_ascii_case(&i.repo)
+                                && (!p.pre || s.show_prerelease)
                                 && catalog::newer(&p.version, &i.version)
                         }) && !old.projects.iter().any(|p| {
                             p.repo.eq_ignore_ascii_case(&i.repo)
@@ -131,6 +132,27 @@ fn get_snapshot(app: State<'_, App>) -> Result<Snapshot, String> {
 async fn refresh_catalog(app: State<'_, App>, handle: AppHandle) -> Result<Snapshot, String> {
     let _ = refresh_inner(&app, &handle).await;
     snapshot(&app).map_err(err)
+}
+#[tauri::command]
+async fn verify_project(app: State<'_, App>, repo: String) -> Result<(), String> {
+    let _lock = app.refresh_lock.lock().await;
+    let mut listing = cached(&app).map_err(err)?;
+    let p = listing
+        .projects
+        .iter_mut()
+        .find(|p| p.repo.eq_ignore_ascii_case(&repo))
+        .ok_or_else(|| "Unknown project".to_string())?;
+    let include_pre = settings(&app).map_err(err)?.show_prerelease;
+    let fresh = catalog::inspect(&app.downloads.client, p.clone(), include_pre)
+        .await
+        .map_err(err)?;
+    let has_release = !fresh.assets.is_empty();
+    *p = fresh;
+    app.db.put("catalog", "current", &listing).map_err(err)?;
+    if !has_release {
+        return Err("No eligible release. Enable Show prereleases in Settings if needed.".into());
+    }
+    Ok(())
 }
 #[tauri::command]
 fn set_favorite(app: State<'_, App>, repo: String, value: bool) -> Result<(), String> {
@@ -438,27 +460,17 @@ pub fn run() {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let db = Arc::new(Db::open(&dir.join("library.sqlite3"))?);
-            if db.get::<Catalog>("catalog", "current")?.is_none() {
-                let v: serde_json::Value = serde_json::from_str(
-                    include_str!("../../catalog-source.json").trim_start_matches('\u{feff}'),
-                )?;
-                let mut projects: Vec<Project> = serde_json::from_value(v["projects"].clone())?;
-                for p in &mut projects {
-                    p.visibility = "unverified".into();
-                    p.screenshot = None;
-                    p.release_url = None;
-                    p.assets.clear();
+            let mut listing: Catalog = db.get("catalog", "current")?.unwrap_or_default();
+            for p in catalog::bundled_projects()? {
+                if !listing
+                    .projects
+                    .iter()
+                    .any(|old| old.repo.eq_ignore_ascii_case(&p.repo))
+                {
+                    listing.projects.push(p);
                 }
-                db.put(
-                    "catalog",
-                    "current",
-                    &Catalog {
-                        projects,
-                        checked_at: None,
-                        warning: Some("Bundled catalog. Connect to verify releases.".into()),
-                    },
-                )?;
             }
+            db.put("catalog", "current", &listing)?;
             let downloads = Arc::new(Manager::new(db.clone(), catalog::client()?));
             downloads.recover()?;
             app.manage(App {
@@ -513,6 +525,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_snapshot,
             refresh_catalog,
+            verify_project,
             set_favorite,
             save_settings,
             queue_download,
