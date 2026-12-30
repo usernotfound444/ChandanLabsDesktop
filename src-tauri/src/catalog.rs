@@ -280,11 +280,8 @@ fn browsing_projects(source: Source) -> Result<Vec<Project>> {
         }
         if let Some(path) = p.screenshot.take() {
             if p.visibility == "cached public" {
-                p.screenshot = screenshot_url(
-                    &p.repo,
-                    p.branch.as_deref().unwrap_or("main"),
-                    &path,
-                );
+                p.screenshot =
+                    screenshot_url(&p.repo, p.branch.as_deref().unwrap_or("main"), &path);
             }
         }
         // Listing data is not a live release authorization.
